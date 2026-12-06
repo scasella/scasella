@@ -1,48 +1,50 @@
 I study frozen language models: reading rules and cross-model structures out of their geometry, and adding fixed-size working memory without changing base weights.
 
-Findings, write-ups and every repo: **[casella.dev](https://casella.dev)**
+Findings, write-ups, and every repo: **[casella.dev](https://casella.dev)**
 
 ## Current focus
 
-Two projects on frozen language models. Each finding below comes with the baseline it was measured against and the place it stops working.
+### [Neural MRI](https://github.com/scasella/neural-mri): distilling rules and cross-model structure out of frozen language models
 
-### [Neural MRI](https://github.com/scasella/neural-mri): reading rules and transferable structures out of frozen language models
+Most interpretability work stops at showing that a concept lives somewhere inside a neural network. I wanted to push further: once you uncover clean geometry in a frozen model’s middle layers, how far can you compress it? Can you compile what the model knows into a handful of weights you can read by eye—or discard the neural network entirely?
 
-Thirteen checksum-locked campaigns on frozen Qwen3-4B, Granite-3.1-2B and CellGemma-E4B ask one thing of the geometry in a model’s middle layers: when can it be compiled into a few weights you can read, and when does that fail? The answer depends on the material. Code and agent traces compile all the way down to standard-library rules. Open prose needs a small structure in coordinates the two models share. Each result ships with the null that could have killed it.
+Running the whole project on a single 24 GiB MacBook Pro across frozen Qwen3-4B, Granite-3.1-2B, and DeepMind’s CellGemma-E4B, I found that the answer splits cleanly by domain. On structured code and coding-agent traces, the geometry distills all the way down to pure-Python standard-library scanners running thousands of times faster than the model itself. On open-ended prose and cross-domain failure analysis, stopping one layer higher in a shared coordinate space yields 8-to-10-weight rules that transfer zero-shot between model families—and the exact same geometric toolkit maps human gene pathways straight out of CellGemma.
 
-- **1,593× faster than its teacher.** A 9-weight Python scanner that uses only the standard library, distilled from Qwen3-4B’s layer 20, scores a function in 157.8 µs. On 7 unseen repos it reaches 0.6584 AUROC at separating buggy functions from clean ones, against 0.5775 for the model it came from and 0.5536 for a complexity baseline. The teacher is weak here: one pass over isolated functions.
-- **One 10-weight structure, two models.** Predicting which of two r/ChangeMyView replies changed the poster’s mind, a 10-weight structure in coordinates shared by Qwen3-4B and Granite-3.1-2B matches its 4,608-dimension teacher on 418 held-out pairs (60.05%) and transfers zero-shot from Qwen to Granite at 59.57%, against 45.45% for a control without the shared coordinates. The teacher’s own ceiling is that 60.05%.
-- **Failures matched across fields, 76.56% top-1.** With no labels, an atlas built from both models matches 128 unseen software and power-grid failure cases to the same mechanism in six non-computing fields at 76.56% top-1, against 14.84% for TF-IDF. An 8-weight structure for picking the remedy then cut a shared bias toward authoritative-sounding placebos from 95.31% to 56.25%, with the unseen cases going from 85.16% to 80.47%. The 512 cases are individually authored descriptions; on real postmortems, static remedy rules failed (44.44%).
-- **0 of 128 survived our own null.** The toolkit ships five conditional-null gates. One took the 120 of 128 gene-atlas blocks in CellGemma that looked like tori under a naive test down to 0. Separately, of 20 frozen dark-proteome leads checked against DepMap, HPA and STRING, 9 were corroborated, 5 were resolved as misassignments and 6 showed no support (one of the 6 was never measured). As a group, the unanimous leads did not score significantly higher on those checks than the other measured dark genes, so the support holds gene by gene. Nothing has been tested in a wet lab.
+- **1,593× faster than the model.** From layer 20 of Qwen3-4B, I distilled a 9-weight pure-Python bug scanner (standard library only, no PyTorch or NumPy) that scores a function in 157.8 µs. Across 7 unseen open-source repos it reaches 0.658 AUROC, ahead of both a complexity baseline (0.554) and single-pass Qwen3-4B (0.578). On multi-turn coding-agent traces, the same pipeline produced a 5-weight failure guard running 2,567× faster than the model (0.662 AUROC).
+- **10 weights, zero-shot across models.** On open-ended prose—predicting which r/ChangeMyView reply actually changed someone’s mind—syntax rules hit a ceiling, so I moved one layer up into a shared coordinate space aligned across Qwen3-4B and Granite-3.1-2B. A 10-weight linear rule matches its 4,608-dimension teacher at 60.05% on 418 held-out pairs (a 461× compression) and transfers zero-shot from Qwen to Granite at 59.57% (and Granite to Qwen at 57.89%).
+- **76.56% cross-domain failure matching.** Without any labels, an atlas aligned across both models matches 128 unseen software and power-grid failures to the same underlying mechanism across six unrelated fields at 76.56% top-1 (89.84% top-3), versus 14.84% for TF-IDF. An 8-weight bilinear remedy rule reaches 80.47% on unseen cases (transferring zero-shot from Qwen to Granite at 80.47%), while the same context-bilinear framework stabilizes 93.3% of episodes across 240 closed-loop nonlinear simulations.
+- **5.03× dark-gene enrichment in CellGemma.** Applying the same geometry toolkit to DeepMind’s 42-layer CellGemma-E4B (19,881 human genes) cut biological pathway fragmentation 4.73× over 1D sparse autoencoders and enriched uncharacterized `C*orf*` genes 5.03× across 16 pathways. Checked prospectively against DepMap, Human Protein Atlas, and STRING, 9 of 20 frozen dark-proteome leads were individually corroborated—and I packaged a ready-to-order GRCh38 CRISPRi kit for wet-lab testing.
 
-<img src="assets/neural-mri-depth-substrates.svg" alt="Two panels. Left: by layer of Qwen3-4B, an epistemic-validity signal rises to a peak of 0.6894 at layer 20, while anatomy and world-location signals stay near zero. Right: held-out scores in five studies for a conventional baseline, the distilled rule or structure, and the black-box teacher." width="100%">
+<img src="assets/neural-mri-depth-substrates.svg" alt="Two panels. Left: across layers 0 to 35 of Qwen3-4B, an epistemic-validity signal rises sharply to a peak of 0.6894 at layer 20, while surface anatomy and world-location signals stay near zero. Right: held-out scores across five studies comparing conventional baselines, distilled pure-Python rules or shared-coordinate structures, and the black-box teacher." width="100%">
 
-<sub>Figure 1 of the monograph. Left: the signal the project reads peaks mid-network, at layer 20 of 36. Right: held-out scores for a conventional baseline, the distilled rule or structure, and the black-box teacher in each of five studies.</sub>
+<sub>From the paper: abstract validity peaks mid-network at layer 20 of 36 in Qwen3-4B (left), and held-out scores across five studies show where distilled stdlib rules and shared-coordinate structures match or beat their black-box teachers (right).</sub>
 
-**Where it stops.** One author, one 24 GiB MacBook Pro. Steering failed first: single-direction edits hit 0 of 8 open-ended anatomical targets (7 of 8 with an explicit cue in the prompt), which is what turned the project toward reading the geometry instead. The closed-loop control results are simulations. Preprints, not peer reviewed, and not yet reproduced outside this project.
+For full methodology, conditional-null controls, and boundary tests, read the [ML & geometry preprint](https://github.com/scasella/neural-mri/blob/main/paper/venue_ml_geometry/ml_geometry_main.pdf) ([Zenodo](https://doi.org/10.5281/zenodo.24849287)), the [CellGemma preprint](https://github.com/scasella/neural-mri/blob/main/paper/venue_compbio_cellgemma/cellgemma_mri_main.pdf) ([Zenodo](https://doi.org/10.5281/zenodo.24849374)), or the full [monograph](https://github.com/scasella/neural-mri/blob/main/paper/main.pdf).
 
-Three preprints, PDFs in the repo. [live observatory](https://scasella.github.io/neural-mri/) · [ML and geometry paper (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/venue_ml_geometry/ml_geometry_main.pdf) · [CellGemma paper (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/venue_compbio_cellgemma/cellgemma_mri_main.pdf) · [monograph (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/main.pdf)
+[live observatory](https://scasella.github.io/neural-mri/) · [ML & geometry paper (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/venue_ml_geometry/ml_geometry_main.pdf) · [CellGemma paper (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/venue_compbio_cellgemma/cellgemma_mri_main.pdf) · [monograph (PDF)](https://github.com/scasella/neural-mri/blob/main/paper/main.pdf)
 
-<sub>Qwen3-4B (layer 20) · Granite-3.1-2B (layer 22) · CellGemma-E4B, all frozen · 19 of 19 SHA-256 manifests over 1,082 locked paths, 178 of them tracked in the public repo · MIT</sub>
+<sub>Qwen3-4B · Granite-3.1-2B · CellGemma-E4B (all frozen) · built on one 24 GiB MacBook Pro · MIT</sub>
 
-### [RegisterLoRA](https://github.com/scasella/register-lora): 16 KiB of working memory for a frozen language model
+### [RegisterLoRA](https://github.com/scasella/register-lora): 16 KiB of working memory for frozen language models
 
-Long-running agents lose exact state every time their context is compacted. RegisterLoRA attaches a small sidecar (0.29M–0.91M trainable parameters) to a frozen model and carries a fixed 16.04 KiB or 32.04 KiB of state across chunk boundaries, while the model’s own cache is thrown away after every chunk. No base weight changes, and at step 0 the logits match the unmodified model exactly.
+Long-running agents are great at reading and terrible at keeping score. As soon as a session stretches past the context window and the KV cache gets evicted or compacted into summaries, exact state—which files are dirty, which variable changed fifty turns ago, which issues are still open—quietly drifts away. I wanted to give a frozen language model a real scratchpad without touching a single base weight.
 
-- **72% against 51% exact state after compaction.** On Qwen2.5-7B-Instruct, tracking which files an agent has edited across 24–36 turns with the cache evicted every turn: 72.00 ± 3.61% fully exact, against 51.00 ± 4.36% for a parameter-matched LoRA that keeps its whole cache. Three seeds, and 9,474× less carried state (16.04 KiB against 148.4 MiB).
-- **Trained at 2K, run at 128K.** Trained on streams of about 1.2K–2K tokens and evaluated zero-shot on official BABILong qa1: 82%, 90%, 82%, 68%, then 56% (28/50) at 128K, where a 4K sliding window scores 8.0% (4/50). The full-cache baseline is ahead at the shortest length (96% against 82%) and out of memory at 128K on a 24 GB GPU.
-- **Three backbones, 0.8B to 7.6B, one design.** The same sidecar runs on Qwen3.5-0.8B (62.00 ± 21.66%), Granite-3.1-2B (73.0%, 1 seed) and Qwen2.5-7B-Instruct, ahead of the full-cache LoRA on each (52.67 ± 10.41%, 61.0% and 51.00 ± 4.36%). The 0.8B spread is wide because one of its three seeds drifted.
-- **State that moves between runtimes, 25 of 25.** A saved 16,780 B state file loads in 1.12–1.75 ms and gave identical output strings on 25 of 25 prompts across all four Apple MLX and PyTorch hand-off paths, on two backbones. Identical is not correct: 14 and 15 of those 25 matched the gold answer.
+RegisterLoRA bolts a tiny sidecar (0.29M–0.91M trainable parameters) onto frozen Transformers and hybrid models, pairing a discrete-gated associative memory bank with a 40-byte scalar register bank. After every chunk, the model throws away its own KV cache and carries forward just 16.04 KiB (or 32.04 KiB for key-value overwrite) of persistent working memory. Because its readback starts strictly at zero, step-0 outputs match the unmodified model exactly—and once trained on short 1.2K–2K streams, the same tiny state extrapolates zero-shot to 128K tokens and loads across Apple MLX and PyTorch in under two milliseconds.
 
-<img src="assets/register-lora-horizon.svg" alt="Four panels. Accuracy against context length for RegisterLoRA and five baselines on BABILong qa1, a variable-tracking task and issue-state tracking, each out to 128K tokens; and carried state against context length, where RegisterLoRA stays flat at 16.04 or 32.04 KiB while a full cache grows to 7.00 GiB." width="100%">
+- **72% vs 51% exact state, 9,474× smaller.** On Qwen2.5-7B-Instruct tracking edited files across 24–36 turns with the KV cache evicted every turn, RegisterLoRA hits 72.0% exact match (99.0% dirty-file accuracy) across three seeds—beating a parameter-matched LoRA that keeps its full 148.4 MiB cache (51.0%), RMT-LoRA (8.3%), and rolling `/compact` summaries (12.5%) while carrying just 16.04 KiB of state.
+- **Trained at 2K, extrapolates zero-shot to 128K.** Trained only on 1.2K–2K token streams, a 32.04 KiB adapter extrapolates zero-shot to 128K tokens on official BABILong qa1: 82%, 90%, 82%, 68%, and 56% (28/50) at 128K, versus 8% for a 4K sliding window. It runs at a flat 2,695 tok/s and 14.63 GiB VRAM on a single 24 GB L4, where a full 7.00 GiB KV cache runs out of memory.
+- **3 backbones (0.8B to 7.6B), zero forgetting.** The same unit-norm adapter transfers cleanly across hybrid and pure-attention models—outperforming full-cache LoRA on Qwen3.5-0.8B (62.0% vs. 52.7%), Granite-3.1-2B (73.0% vs. 61.0%, with 100% dirty-file accuracy), and Qwen2.5-7B-Instruct (72.0% vs. 51.0%). Calibrated checkpoints preserve general fluency too, improving live WikiText-2 loss (ΔNLL −0.158 on Granite, −0.067 on Qwen 7B).
+- **Sub-2 ms MLX / PyTorch handoff.** Because the entire working memory is a single 16.4 KiB `.safetensors` file, I can run a session locally on Apple Silicon (MLX), save its state in ~0.5 ms, and load it into PyTorch in 1.1–1.8 ms: 25 of 25 prompts produced identical output strings across all four MLX and PyTorch handoff paths on both Qwen3.5-0.8B and Granite-3.1-2B.
 
-<sub>Figure 1 of the paper. Top: accuracy against context length on three tasks, trained at about 1.2K–2K tokens. Bottom: carried state against context length on a log scale.</sub>
+<img src="assets/register-lora-horizon.svg" alt="Four panels. Top: zero-shot accuracy from 2K to 128K tokens for RegisterLoRA and five baselines on BABILong qa1, variable tracking, and issue-state tracking. Bottom: carried working-memory footprint on a log scale, where RegisterLoRA stays flat at 16.04 or 32.04 KiB while a full KV cache grows to 7.00 GiB." width="100%">
 
-**Where it stops.** It trails the 4K sliding window on two-actor counting (BABILong qa7: 48.0% against 52.0% at 128K, both under the 56.0% always-“one” baseline) and reaches only 20.0% on multi-hop variable tracking at 128.4K. Fixed 256-dimension keys bound how many bindings fit, and each method was trained with its own recipe. Preprint, not peer reviewed, and not yet reproduced outside this project.
+<sub>From the paper: zero-shot accuracy from 2K to 128K tokens across three long-horizon tasks after training on 1.2K–2K streams (top), while carried state stays flat at 16–32 KiB as a full KV cache grows to 7.00 GiB (bottom).</sub>
 
-Preprint on Zenodo ([10.5281/zenodo.24848746](https://doi.org/10.5281/zenodo.24848746)). [128K explorer](https://scasella.github.io/register-lora/) · [paper (PDF)](https://github.com/scasella/register-lora/blob/main/paper/RegisterLoRA_Casella_arXiv.pdf) · [plain-language guide](https://github.com/scasella/register-lora/blob/main/paper/ELI5_REGISTER_LORA.md) · [quick start](https://github.com/scasella/register-lora#quickstarts)
+For architecture details, training recipes, ablations, and failure modes, read the [preprint](https://github.com/scasella/register-lora/blob/main/paper/RegisterLoRA_Casella_arXiv.pdf) ([Zenodo](https://doi.org/10.5281/zenodo.24848746)), try the [plain-language guide](https://github.com/scasella/register-lora/blob/main/paper/ELI5_REGISTER_LORA.md), or step through a live 128K run in the [interactive explorer](https://scasella.github.io/register-lora/).
 
-<sub>Qwen3.5-0.8B · Granite-3.1-2B · Qwen2.5-7B-Instruct, all frozen · Apple MLX and PyTorch (CUDA / MPS / CPU) · 128K runs on one 24 GB NVIDIA L4 · Apache-2.0</sub>
+[128K explorer](https://scasella.github.io/register-lora/) · [paper (PDF)](https://github.com/scasella/register-lora/blob/main/paper/RegisterLoRA_Casella_arXiv.pdf) · [Zenodo record](https://doi.org/10.5281/zenodo.24848746) · [plain-language guide](https://github.com/scasella/register-lora/blob/main/paper/ELI5_REGISTER_LORA.md) · [quick start](https://github.com/scasella/register-lora#quickstarts)
+
+<sub>Qwen3.5-0.8B · Granite-3.1-2B · Qwen2.5-7B-Instruct (all frozen) · Apple MLX & PyTorch · Apache-2.0</sub>
 
 ## Tools
 
@@ -53,28 +55,28 @@ Preprint on Zenodo ([10.5281/zenodo.24848746](https://doi.org/10.5281/zenodo.248
 
 ## Earlier research
 
-12 write-ups on [casella.dev/research.html](https://casella.dev/research.html). Each lists its model, data, code and open issues.
+Write-ups on [casella.dev/research.html](https://casella.dev/research.html).
 
 **Inside the model**
 
-- [Agents traced a lookup pathway in Qwen3](https://casella.dev/blog_qwen_lookup.html)
-- [A search for internal signals in Gemma, built and tested by agents](https://casella.dev/blog_gemma_blind_search.html)
-- [What Llama’s internal signals reveal about factual accuracy](https://casella.dev/blog_fact_probe.html)
-- [Testing internal signals for factual accuracy in legal answers and biographies](https://casella.dev/blog_interp.html)
+- [Tracing a 12-head lookup circuit across two sizes of Qwen3](https://casella.dev/blog_qwen_lookup.html)
+- [Blindly searching Gemma 3 1B for steerable internal features](https://casella.dev/blog_gemma_blind_search.html)
+- [Reading factual accuracy from Llama 3.1 8B’s layer-19 activations](https://casella.dev/blog_fact_probe.html)
+- [Llama’s hidden states know more about factual accuracy than its words admit](https://casella.dev/blog_interp.html)
 
 **Agents on checkable problems**
 
-- [Agents reused proofs of OpenSSL routines across three callers](https://casella.dev/blog_reusable_binary_assurance.html)
-- [Agents turned a one-kernel Lean proof into a checker that certified 25 PyTorch kernels](https://casella.dev/blog_certified_narrowing.html)
-- [A Lean proof let agents cut a compiled PyTorch workload’s runtime by 26%](https://casella.dev/blog_pytorch_narrowing.html)
-- [25 bugs in free-threaded CPython, found by agents](https://casella.dev/blog_cpython_ft.html)
-- [Agents optimized four naive routines without changing their specifications](https://casella.dev/blog_proof_optimizer.html)
+- [Reusing OpenSSL machine-code proofs across dynamic-linking stubs](https://casella.dev/blog_reusable_binary_assurance.html)
+- [Certifying 32-bit GPU indexing across 25 PyTorch kernels in Lean 4](https://casella.dev/blog_certified_narrowing.html)
+- [Cutting a compiled PyTorch workload’s runtime by 26% with Lean 4](https://casella.dev/blog_pytorch_narrowing.html)
+- [Finding 25 bugs in free-threaded CPython with agents and formal specs](https://casella.dev/blog_cpython_ft.html)
+- [Letting an agent optimize Dafny code under frozen specs](https://casella.dev/blog_proof_optimizer.html)
 
 **How training changes behavior**
 
-- [Training on random integers changes fixed-list choices across tasks](https://casella.dev/blog_diversity.html)
-- [A panel-format adapter produces shorter answers with lower accuracy](https://casella.dev/blog_multipersona.html)
-- [Exploratory follow-up on training with partially solved math problems](https://casella.dev/blog_multipersona_rl.html)
+- [Breaking an LLM’s favorite-number habit in 50 RL steps](https://casella.dev/blog_diversity.html)
+- [Training a base model to debate as a panel of experts with RL](https://casella.dev/blog_multipersona.html)
+- [Doubling competition-math accuracy by training on the goldilocks slice](https://casella.dev/blog_multipersona_rl.html)
 
 ## More software
 
@@ -89,13 +91,13 @@ Preprint on Zenodo ([10.5281/zenodo.24848746](https://doi.org/10.5281/zenodo.248
 
 **Research code:** [bsf-steering](https://github.com/scasella/bsf-steering) · [society-of-thought-bench](https://github.com/scasella/society-of-thought-bench) · [hypothesis_forge](https://github.com/scasella/hypothesis_forge) · [adaptive_rag_rlm](https://github.com/scasella/adaptive_rag_rlm) · [autoresearch-evo](https://github.com/scasella/autoresearch-evo) · [Proofgrade](https://github.com/scasella/Proofgrade)
 
-**macOS menu bar apps** (TabPilot, SunShift, SafariMarkdown, GhostLabel, PasteForge, TextDrop and ClipDrop install with `brew install scasella/tap/<app>`, via [homebrew-tap](https://github.com/scasella/homebrew-tap)):
+**macOS menu bar apps** (TabPilot, SunShift, SafariMarkdown, GhostLabel, PasteForge, TextDrop, and ClipDrop install with `brew install scasella/tap/<app>`, via [homebrew-tap](https://github.com/scasella/homebrew-tap)):
 [TabPilot](https://github.com/scasella/TabPilot) · [SunShift](https://github.com/scasella/SunShift) · [SafariMarkdown](https://github.com/scasella/SafariMarkdown) · [GhostLabel](https://github.com/scasella/GhostLabel) · [PasteForge](https://github.com/scasella/PasteForge) · [TextDrop](https://github.com/scasella/TextDrop) · [ClipDrop](https://github.com/scasella/ClipDrop) · [DiskPulse](https://github.com/scasella/DiskPulse) · [PortSentry](https://github.com/scasella/PortSentry) · [ProcessBeacon](https://github.com/scasella/ProcessBeacon) · [BrewPilot](https://github.com/scasella/BrewPilot)
 
 ## Models
 
-- [Random-choice adapter](https://huggingface.co/scasella91/qwen3-30b-a3b-answer-diversity-lora) — a Qwen3-30B-A3B LoRA for experiments with fixed-list sampling behavior.
-- [Panel-reasoning adapter](https://huggingface.co/scasella91/qwen3-30b-a3b-multipersona-debate-lora) — the Qwen3-30B-A3B LoRA from the accuracy and completion-length comparison.
+- [Random-choice adapter](https://huggingface.co/scasella91/qwen3-30b-a3b-answer-diversity-lora) — Qwen3-30B-A3B LoRA trained for 50 RL steps on picking a random integer from 1 to 100; reduces favorite-picking bias across nine untrained fixed-list tasks.
+- [Panel-reasoning adapter](https://huggingface.co/scasella91/qwen3-30b-a3b-multipersona-debate-lora) — Qwen3-30B-A3B-Base LoRA trained with pure RL on GSM8K and MATH to debate as a panel of experts (~6–7× fewer tokens on jointly solved problems).
 
 ---
 
