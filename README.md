@@ -1,4 +1,4 @@
-I study frozen language models: reading rules and cross-model structures out of their geometry, and adding fixed-size working memory without changing base weights.
+I study open-weight LLMs as compressions of text, code, and biology, and extract latent algorithms, rules, and reusable structures from their internals.
 
 Findings, write-ups, and every repo: **[casella.dev](https://casella.dev)**
 
